@@ -75,7 +75,7 @@ if (player) {
       let coverSource = '';
 
       const settings = {
-        thickness: 24,
+        thickness: 30,
         distance: 0.08,
         factor: 1.5,
         dispersion: 3,
@@ -136,16 +136,22 @@ if (player) {
         sceneCtx.fillRect(0, 0, w, h);
         try {
           if (typeof window.html2canvas === 'function') {
-            const shot = await window.html2canvas(document.body, {
-              y: window.scrollY,
-              width: window.innerWidth,
-              height: window.innerHeight,
-              windowWidth: window.innerWidth,
-              windowHeight: window.innerHeight,
-              backgroundColor: '#141616',
-              logging: false,
-              scale: 1
-            });
+            player.style.visibility = 'hidden';
+            let shot;
+            try {
+              shot = await window.html2canvas(document.body, {
+                y: window.scrollY,
+                width: window.innerWidth,
+                height: window.innerHeight,
+                windowWidth: window.innerWidth,
+                windowHeight: window.innerHeight,
+                backgroundColor: '#141616',
+                logging: false,
+                scale: 1
+              });
+            } finally {
+              player.style.visibility = '';
+            }
             const region = shot.getContext('2d').getImageData(
               Math.round(captureRect.left), Math.round(captureRect.top), scene.width, scene.height
             );
