@@ -11,7 +11,7 @@ void main() {
   gl_Position = a_position;
   // v_color = a_color;
 }
-\`;`;
+`;
 
 const FRAGMENT = `#version 300 es
 precision highp float;
@@ -929,7 +929,7 @@ void main() {
 
   fragColor = outColor;
 }
-\`;`;
+`;
 
 const player = document.getElementById('music-player');
 if (player) {
@@ -938,6 +938,7 @@ if (player) {
   canvas.setAttribute('aria-hidden', 'true');
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: false });
   if (gl) {
+   try {
     player.prepend(canvas);
     player.classList.add('zr-glass-active');
 
@@ -1180,5 +1181,10 @@ if (player) {
     setInterval(syncCover, 1000);
     resize();
     frame();
+   } catch (error) {
+    canvas.remove();
+    player.classList.remove('zr-glass-active');
+    console.warn('Liquid glass WebGL disabled:', error);
+   }
   }
 }
