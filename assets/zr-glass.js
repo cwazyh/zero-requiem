@@ -110,8 +110,18 @@ if (player) {
         sceneCtx.fillStyle = base;
         sceneCtx.fillRect(0, 0, w, h);
 
-        if (cover) {
-          sceneCtx.drawImage(cover, 0, 0, w, h);
+        const bands = [
+          [0.12, 0.16, 'rgba(150, 166, 172, 0.22)'],
+          [0.42, 0.12, 'rgba(198, 206, 208, 0.16)'],
+          [0.72, 0.15, 'rgba(120, 136, 142, 0.2)']
+        ];
+        for (const [x, width, color] of bands) {
+          const gradient = sceneCtx.createLinearGradient((x - width) * w, 0, (x + width) * w, 0);
+          gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
+          gradient.addColorStop(0.5, color);
+          gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+          sceneCtx.fillStyle = gradient;
+          sceneCtx.fillRect((x - width) * w, 0, width * 2 * w, h);
         }
 
         blurCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -223,12 +233,14 @@ if (player) {
       };
 
       player.prepend(canvas);
+      player.classList.add('zr-glass-active');
       new ResizeObserver(resize).observe(player);
       setInterval(syncCover, 1000);
       resize();
       frame();
     } catch (error) {
       canvas.remove();
+      player.classList.remove('zr-glass-active');
       console.warn('Liquid glass WebGL disabled:', error);
     }
   }
