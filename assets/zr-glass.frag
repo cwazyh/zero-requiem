@@ -823,7 +823,7 @@ void main() {
             u_refDistance *
             u_dpr *
             vec2(
-              u_resolution.y / (u_resolution1x.x * u_dpr), /* resolution independent */
+              1.0,
               1.0
             ),
           u_refDispersion
