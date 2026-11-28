@@ -75,9 +75,9 @@ if (player) {
       let coverSource = '';
 
       const settings = {
-        thickness: 20,
-        distance: 0.05,
-        factor: 1.4,
+        thickness: 48,
+        distance: 0.18,
+        factor: 1.5,
         dispersion: 7,
         fresnelRange: 20,
         fresnelFactor: 0.3,
