@@ -40,7 +40,7 @@ if (player) {
       gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
 
       const names = [
-        'u_blurredBg', 'u_bg', 'u_resolution', 'u_dpr', 'u_mouse', 'u_mouseSpring',
+        'u_blurredBg', 'u_bg', 'u_bgScale', 'u_bgOffset', 'u_resolution', 'u_dpr', 'u_mouse', 'u_mouseSpring',
         'u_mergeRate', 'u_shapeWidth', 'u_shapeHeight', 'u_shapeRadius',
         'u_cornerHorizontal', 'u_cornerVertical', 'u_tint', 'u_refThickness',
         'u_refDistance', 'u_refFactor', 'u_refDispersion', 'u_refFresnelRange',
@@ -76,7 +76,7 @@ if (player) {
 
       const settings = {
         thickness: 24,
-        distance: 8,
+        distance: 0.08,
         factor: 1.5,
         dispersion: 3,
         fresnelRange: 20,
@@ -99,15 +99,18 @@ if (player) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, blurCanvas);
       };
 
+      const PAD = 56;
+      let captureRect = { left: 0, top: 0, right: 0, bottom: 0 };
+
       const drawVideos = (rect, scale) => {
         let changed = false;
         for (const video of document.querySelectorAll('video')) {
           if (video.readyState < 2 || player.contains(video)) continue;
           const r = video.getBoundingClientRect();
-          if (r.bottom < rect.top || r.top > rect.bottom || r.right < rect.left || r.left > rect.right) continue;
+          if (r.bottom < captureRect.top || r.top > captureRect.bottom || r.right < captureRect.left || r.left > captureRect.right) continue;
           sceneCtx.save();
           sceneCtx.setTransform(scale, 0, 0, scale, 0, 0);
-          sceneCtx.drawImage(video, r.left - rect.left, r.top - rect.top, r.width, r.height);
+          sceneCtx.drawImage(video, r.left - captureRect.left, r.top - captureRect.top, r.width, r.height);
           sceneCtx.restore();
           changed = true;
         }
@@ -121,8 +124,12 @@ if (player) {
         const w = scene.width;
         const h = scene.height;
         const rect = player.getBoundingClientRect();
-        const cssWidth = w / dpr;
-        const cssHeight = h / dpr;
+        captureRect = {
+          left: rect.left - PAD,
+          top: rect.top - PAD,
+          right: rect.right + PAD,
+          bottom: rect.bottom + PAD
+        };
         sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
         sceneCtx.clearRect(0, 0, w, h);
         sceneCtx.fillStyle = '#141616';
@@ -140,15 +147,15 @@ if (player) {
               scale: 1
             });
             const region = shot.getContext('2d').getImageData(
-              Math.round(rect.left), Math.round(rect.top), scene.width, scene.height
+              Math.round(captureRect.left), Math.round(captureRect.top), scene.width, scene.height
             );
             sceneCtx.putImageData(region, 0, 0);
           } else {
             for (const image of document.querySelectorAll('img')) {
               if (player.contains(image) || !image.complete || !image.naturalWidth) continue;
               const r = image.getBoundingClientRect();
-              if (r.bottom < rect.top || r.top > rect.bottom || r.right < rect.left || r.left > rect.right) continue;
-              sceneCtx.drawImage(image, r.left - rect.left, r.top - rect.top, r.width, r.height);
+              if (r.bottom < captureRect.top || r.top > captureRect.bottom || r.right < captureRect.left || r.left > captureRect.right) continue;
+              sceneCtx.drawImage(image, r.left - captureRect.left, r.top - captureRect.top, r.width, r.height);
             }
           }
         } catch (error) {
@@ -157,7 +164,7 @@ if (player) {
         drawVideos(rect, 1);
         blurCtx.setTransform(1, 0, 0, 1, 0, 0);
         blurCtx.clearRect(0, 0, w, h);
-        blurCtx.filter = `blur(${Math.max(4, h * 0.06)}px)`;
+        blurCtx.filter = `blur(${Math.max(2, h * 0.02)}px)`;
         blurCtx.drawImage(scene, 0, 0);
         upload();
         capturing = false;
@@ -195,8 +202,8 @@ if (player) {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.round(rect.width * dpr);
         canvas.height = Math.round(rect.height * dpr);
-        scene.width = Math.round(rect.width);
-        scene.height = Math.round(rect.height);
+        scene.width = Math.round(rect.width) + PAD * 2;
+        scene.height = Math.round(rect.height) + PAD * 2;
         blurCanvas.width = scene.width;
         blurCanvas.height = scene.height;
         centerX = canvas.width / 2;
@@ -213,6 +220,8 @@ if (player) {
         gl.uniform1f(u.u_mergeRate, 0);
         gl.uniform1f(u.u_shapeWidth, rect.width);
         gl.uniform1f(u.u_shapeHeight, rect.height);
+        gl.uniform2f(u.u_bgScale, rect.width / scene.width, rect.height / scene.height);
+        gl.uniform2f(u.u_bgOffset, PAD / scene.width, PAD / scene.height);
         gl.uniform1f(u.u_shapeRadius, Math.min(32, rect.height / 2));
         gl.uniform4f(u.u_cornerHorizontal, 0, 0, 0, 0);
         gl.uniform4f(u.u_cornerVertical, 0, 0, 0, 0);
@@ -237,7 +246,7 @@ if (player) {
         gl.uniform1f(u.u_glareFactor, settings.glareFactor);
         gl.uniform1f(u.u_glareHardness, settings.glareHardness);
         gl.uniform1f(u.u_glareAngle, settings.angle);
-        gl.uniform1i(u.u_blurEdge, 1);
+        gl.uniform1i(u.u_blurEdge, 0);
         gl.uniform1i(u.u_showShape1, 0);
         gl.uniform1i(u.STEP, 9);
         syncCover();
@@ -264,7 +273,7 @@ if (player) {
         if (drawVideos(player.getBoundingClientRect(), 1)) {
           blurCtx.setTransform(1, 0, 0, 1, 0, 0);
           blurCtx.clearRect(0, 0, scene.width, scene.height);
-          blurCtx.filter = `blur(${Math.max(4, scene.height * 0.06)}px)`;
+          blurCtx.filter = `blur(${Math.max(2, scene.height * 0.02)}px)`;
           blurCtx.drawImage(scene, 0, 0);
           upload();
         }
