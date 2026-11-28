@@ -75,10 +75,10 @@ if (player) {
       let coverSource = '';
 
       const settings = {
-        thickness: 48,
-        distance: 0.18,
+        thickness: 24,
+        distance: 0.045,
         factor: 1.5,
-        dispersion: 7,
+        dispersion: 3,
         fresnelRange: 20,
         fresnelFactor: 0.3,
         fresnelHardness: 0.2,
@@ -99,30 +99,68 @@ if (player) {
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, blurCanvas);
       };
 
-      const paintScene = () => {
+      const drawVideos = (rect, scale) => {
+        let changed = false;
+        for (const video of document.querySelectorAll('video')) {
+          if (video.readyState < 2 || player.contains(video)) continue;
+          const r = video.getBoundingClientRect();
+          if (r.bottom < rect.top || r.top > rect.bottom || r.right < rect.left || r.left > rect.right) continue;
+          sceneCtx.save();
+          sceneCtx.setTransform(scale, 0, 0, scale, 0, 0);
+          sceneCtx.drawImage(video, r.left - rect.left, r.top - rect.top, r.width, r.height);
+          sceneCtx.restore();
+          changed = true;
+        }
+        return changed;
+      };
+
+      let capturing = false;
+      const paintScene = async () => {
+        if (capturing) return;
+        capturing = true;
         const w = scene.width;
         const h = scene.height;
-        const playerRect = player.getBoundingClientRect();
+        const rect = player.getBoundingClientRect();
         const cssWidth = w / dpr;
         const cssHeight = h / dpr;
-        sceneCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        sceneCtx.clearRect(0, 0, cssWidth, cssHeight);
-        sceneCtx.fillStyle = '#141616';
-        sceneCtx.fillRect(0, 0, cssWidth, cssHeight);
-        for (const image of document.querySelectorAll('img')) {
-          if (player.contains(image) || !image.complete || !image.naturalWidth) continue;
-          const r = image.getBoundingClientRect();
-          if (r.bottom < playerRect.top || r.top > playerRect.bottom ||
-              r.right < playerRect.left || r.left > playerRect.right) continue;
-          sceneCtx.drawImage(image, r.left - playerRect.left, r.top - playerRect.top, r.width, r.height);
-        }
         sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
-
+        sceneCtx.clearRect(0, 0, w, h);
+        sceneCtx.fillStyle = '#141616';
+        sceneCtx.fillRect(0, 0, w, h);
+        try {
+          if (typeof window.html2canvas === 'function') {
+            const shot = await window.html2canvas(document.body, {
+              y: window.scrollY,
+              width: window.innerWidth,
+              height: window.innerHeight,
+              windowWidth: window.innerWidth,
+              windowHeight: window.innerHeight,
+              backgroundColor: '#141616',
+              logging: false,
+              scale: 1
+            });
+            const region = shot.getContext('2d').getImageData(
+              Math.round(rect.left), Math.round(rect.top), scene.width, scene.height
+            );
+            sceneCtx.putImageData(region, 0, 0);
+          } else {
+            for (const image of document.querySelectorAll('img')) {
+              if (player.contains(image) || !image.complete || !image.naturalWidth) continue;
+              const r = image.getBoundingClientRect();
+              if (r.bottom < rect.top || r.top > rect.bottom || r.right < rect.left || r.left > rect.right) continue;
+              sceneCtx.drawImage(image, r.left - rect.left, r.top - rect.top, r.width, r.height);
+            }
+          }
+        } catch (error) {
+          console.warn('Backdrop capture failed:', error);
+        }
+        drawVideos(rect, 1);
         blurCtx.setTransform(1, 0, 0, 1, 0, 0);
         blurCtx.clearRect(0, 0, w, h);
         blurCtx.filter = `blur(${Math.max(4, h * 0.06)}px)`;
         blurCtx.drawImage(scene, 0, 0);
         upload();
+        capturing = false;
       };
 
       const syncCover = () => {
@@ -157,10 +195,10 @@ if (player) {
         dpr = Math.min(window.devicePixelRatio || 1, 2);
         canvas.width = Math.round(rect.width * dpr);
         canvas.height = Math.round(rect.height * dpr);
-        scene.width = canvas.width;
-        scene.height = canvas.height;
-        blurCanvas.width = canvas.width;
-        blurCanvas.height = canvas.height;
+        scene.width = Math.round(rect.width);
+        scene.height = Math.round(rect.height);
+        blurCanvas.width = scene.width;
+        blurCanvas.height = scene.height;
         centerX = canvas.width / 2;
         centerY = canvas.height / 2;
         targetX = centerX;
@@ -199,7 +237,7 @@ if (player) {
         gl.uniform1f(u.u_glareFactor, settings.glareFactor);
         gl.uniform1f(u.u_glareHardness, settings.glareHardness);
         gl.uniform1f(u.u_glareAngle, settings.angle);
-        gl.uniform1i(u.u_blurEdge, 0);
+        gl.uniform1i(u.u_blurEdge, 1);
         gl.uniform1i(u.u_showShape1, 0);
         gl.uniform1i(u.STEP, 9);
         syncCover();
@@ -223,6 +261,13 @@ if (player) {
         gl.clearColor(0, 0, 0, 0);
         gl.clear(gl.COLOR_BUFFER_BIT);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        if (drawVideos(player.getBoundingClientRect(), 1)) {
+          blurCtx.setTransform(1, 0, 0, 1, 0, 0);
+          blurCtx.clearRect(0, 0, scene.width, scene.height);
+          blurCtx.filter = `blur(${Math.max(4, scene.height * 0.06)}px)`;
+          blurCtx.drawImage(scene, 0, 0);
+          upload();
+        }
         requestAnimationFrame(frame);
       };
 
