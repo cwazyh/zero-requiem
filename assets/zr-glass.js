@@ -927,7 +927,10 @@ void main() {
 
   }
 
-  fragColor = outColor;
+  float depthPx = max(-merged, 0.0) * u_resolution1x.y;
+  float rim = 1.0 - smoothstep(0.0, u_refThickness, depthPx);
+  float coverage = smoothstep(0.0, 1.0, -merged * u_resolution.y);
+  fragColor = vec4(outColor.rgb, (0.08 + 0.92 * rim) * coverage);
 }
 `;
 
@@ -959,6 +962,8 @@ if (player) {
       throw new Error(gl.getProgramInfoLog(program) || 'program link failed');
     }
     gl.useProgram(program);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
 
     const quad = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, quad);
@@ -1052,17 +1057,6 @@ if (player) {
         g.addColorStop(1, 'rgba(0,0,0,0)');
         sceneCtx.fillStyle = g;
         sceneCtx.fillRect((x - width) * w, 0, width * 2 * w, h);
-      }
-
-      if (cover) {
-        sceneCtx.save();
-        sceneCtx.globalAlpha = 0.62;
-        sceneCtx.filter = `blur(${Math.max(4, h * 0.06)}px)`;
-        const ratio = cover.width / cover.height;
-        const drawW = Math.max(w, h * ratio);
-        const drawH = drawW / ratio;
-        sceneCtx.drawImage(cover, (w - drawW) / 2, (h - drawH) / 2 - h * 0.04, drawW, drawH);
-        sceneCtx.restore();
       }
 
       blurCtx.setTransform(1, 0, 0, 1, 0, 0);
