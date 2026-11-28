@@ -102,31 +102,25 @@ if (player) {
       const paintScene = () => {
         const w = scene.width;
         const h = scene.height;
-        sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
-        sceneCtx.clearRect(0, 0, w, h);
-        const base = sceneCtx.createLinearGradient(0, 0, 0, h);
-        base.addColorStop(0, '#222627');
-        base.addColorStop(1, '#101212');
-        sceneCtx.fillStyle = base;
-        sceneCtx.fillRect(0, 0, w, h);
-
-        const bands = [
-          [0.12, 0.16, 'rgba(150, 166, 172, 0.34)'],
-          [0.42, 0.12, 'rgba(198, 206, 208, 0.28)'],
-          [0.72, 0.15, 'rgba(120, 136, 142, 0.3)']
-        ];
-        for (const [x, width, color] of bands) {
-          const gradient = sceneCtx.createLinearGradient((x - width) * w, 0, (x + width) * w, 0);
-          gradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
-          gradient.addColorStop(0.5, color);
-          gradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
-          sceneCtx.fillStyle = gradient;
-          sceneCtx.fillRect((x - width) * w, 0, width * 2 * w, h);
+        const playerRect = player.getBoundingClientRect();
+        const cssWidth = w / dpr;
+        const cssHeight = h / dpr;
+        sceneCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        sceneCtx.clearRect(0, 0, cssWidth, cssHeight);
+        sceneCtx.fillStyle = '#141616';
+        sceneCtx.fillRect(0, 0, cssWidth, cssHeight);
+        for (const image of document.querySelectorAll('img')) {
+          if (player.contains(image) || !image.complete || !image.naturalWidth) continue;
+          const r = image.getBoundingClientRect();
+          if (r.bottom < playerRect.top || r.top > playerRect.bottom ||
+              r.right < playerRect.left || r.left > playerRect.right) continue;
+          sceneCtx.drawImage(image, r.left - playerRect.left, r.top - playerRect.top, r.width, r.height);
         }
+        sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
 
         blurCtx.setTransform(1, 0, 0, 1, 0, 0);
         blurCtx.clearRect(0, 0, w, h);
-        blurCtx.filter = `blur(${Math.max(6, h * 0.18)}px)`;
+        blurCtx.filter = `blur(${Math.max(4, h * 0.06)}px)`;
         blurCtx.drawImage(scene, 0, 0);
         upload();
       };
@@ -205,7 +199,7 @@ if (player) {
         gl.uniform1f(u.u_glareFactor, settings.glareFactor);
         gl.uniform1f(u.u_glareHardness, settings.glareHardness);
         gl.uniform1f(u.u_glareAngle, settings.angle);
-        gl.uniform1i(u.u_blurEdge, 1);
+        gl.uniform1i(u.u_blurEdge, 0);
         gl.uniform1i(u.u_showShape1, 0);
         gl.uniform1i(u.STEP, 9);
         syncCover();
@@ -235,6 +229,8 @@ if (player) {
       player.prepend(canvas);
       player.classList.add('zr-glass-active');
       new ResizeObserver(resize).observe(player);
+      window.addEventListener('scroll', paintScene, { passive: true });
+      setInterval(paintScene, 300);
       setInterval(syncCover, 1000);
       resize();
       frame();
