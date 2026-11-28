@@ -962,7 +962,6 @@ function clearVolumeCloseTimer() {
 
 function openVolumePopup(force = false) {
   clearVolumeCloseTimer();
-  if (player && player.classList.contains("queue-open")) return;
   if (!force) closeQueuePopup(true);
   if (volumePopup) {
     volumePopup.classList.add("open");
