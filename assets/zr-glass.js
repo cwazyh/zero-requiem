@@ -76,7 +76,7 @@ if (player) {
 
       const settings = {
         thickness: 24,
-        distance: 0.045,
+        distance: 8,
         factor: 1.5,
         dispersion: 3,
         fresnelRange: 20,
