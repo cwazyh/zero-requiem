@@ -441,9 +441,9 @@ button.brand:hover span { color: #fff; }
   opacity: 1;
 }
 .music-player.art-ready .mp-art-stage { opacity: 1; }
-.music-player > * { position: relative; z-index: 1; }
+.music-player > * { position: relative; }
 #music-player > .mp-art-stage { position: absolute; z-index: 0; }
-.music-player > .mp-art-cover { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.music-player > .mp-art-cover { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
 #music-player.queue-open .mp-art-cover::after { display: none; }
 .mp-art-cover::before, .mp-art-cover::after {
   content: "";
@@ -467,7 +467,7 @@ button.brand:hover span { color: #fff; }
   -webkit-mask-image: radial-gradient(circle at 0% 100%, transparent calc(var(--ag-radius, 32px) - 1px), #000 var(--ag-radius, 32px));
   mask-image: radial-gradient(circle at 0% 100%, transparent calc(var(--ag-radius, 32px) - 1px), #000 var(--ag-radius, 32px));
 }
-.music-player > .mp-track, .music-player > .mp-tools, .music-player > .mp-queue-popup { z-index: 3; }
+.music-player > .mp-track, .music-player > .mp-tools, .music-player > .mp-queue-popup { z-index: auto; }
 .music-player button {
   appearance: none;
   -webkit-appearance: none;
@@ -492,7 +492,7 @@ button.brand:hover span { color: #fff; }
 .mp-like:hover svg { transform: scale(1.12); }
 .mp-like[aria-pressed="true"] { color: #f23f43; }
 .mp-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.mp-controls { position: relative; z-index: 3; display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+.mp-controls { position: relative; display: flex; align-items: center; gap: 8px; pointer-events: auto; }
 .mp-controls button { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; color: var(--ui-control-ink, #b5bac1); transition: color 0.18s ease, background 0.18s ease, transform 0.24s cubic-bezier(0.22, 1, 0.36, 1); }
 .mp-controls button:hover { color: var(--ui-control-hover, #fff); background: rgba(255, 255, 255, 0.09); transform: translateY(-1px) scale(1.06); }
 .mp-controls button:active { transform: scale(0.92); }
@@ -502,7 +502,7 @@ button.brand:hover span { color: #fff; }
 .mp-controls button.primary:hover { background: var(--ui-primary-bg, #fff); transform: scale(1.08); }
 .mp-controls button.primary:active { transform: scale(0.94); }
 .mp-controls button.primary svg { width: 16px; height: 16px; }
-.mp-timeline { position: absolute; inset: 0; z-index: 2; pointer-events: auto; }
+.mp-timeline { position: absolute; inset: 0; pointer-events: auto; }
 .mp-timeline span { display: none; }
 .mp-seek {
   position: absolute;
@@ -585,7 +585,7 @@ button.brand:hover span { color: #fff; }
   background-position: center center;
   filter: blur(24px) saturate(145%);
 }
-.mp-volume-popup > * { position: relative; z-index: 1; }
+.mp-volume-popup > * { position: relative; }
 #mp-volume-percent { width: 100%; text-align: center; font-size: 10px; font-weight: 500; line-height: 12px; color: #fff; mix-blend-mode: difference; font-variant-numeric: tabular-nums; }
 .mp-volume-popup button { width: 18px; height: 18px; display: grid; place-items: center; color: #fff; mix-blend-mode: difference; transition: color 0.15s ease, transform 0.15s ease; }
 .mp-volume-popup button:hover { transform: scale(1.1); }
@@ -621,7 +621,8 @@ button.brand:hover span { color: #fff; }
   pointer-events: none;
 }
 .mp-queue-popup.open { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
-.mp-queue-head, .mp-queue-list { position: relative; z-index: 1; }
+.mp-queue-popup::before { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; background-color: rgb(8, 9, 11); background-image: var(--queue-cover); background-size: 100% 100%; background-position: center center; filter: blur(24px) saturate(145%); }
+.mp-queue-head, .mp-queue-list { position: relative; }
 .mp-queue-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 16px 12px; background: transparent; }
 .mp-queue-head strong { font-size: 14px; font-weight: 650; letter-spacing: 0.01em; }
 .mp-queue-head span { font-size: 11px; color: #949ba4; font-variant-numeric: tabular-nums; white-space: nowrap; }
