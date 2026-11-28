@@ -369,7 +369,7 @@ button.brand:hover span { color: #fff; }
 .track-copy strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .track-copy span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-.zr-glass-canvas {
+#music-player > .zr-glass-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
