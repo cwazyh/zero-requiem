@@ -5,6 +5,7 @@ Feature #8: a standalone web portal with a Discord OAuth2 login and a role-gated
 ## Layout
 
 - `docs/` — static frontend, publishable to GitHub Pages. Contains Home, Mod Panel, assets, and `.nojekyll`.
+- `docs/assets/style.css` — the single editable stylesheet for the whole site. All changes are made in place here; no numbered copies. `assets/vendor/` holds third-party CSS as-is.
 - `backend/` — Starlette service that owns OAuth2 secrets, sessions, role checks, and read-only bot data views.
 - `.env` — local secrets, already populated from the existing Discord bot `.env` on the VM and the local GitHub token note. This file is gitignored and mode `600`.
 - `.env.example` — template with empty values.
