@@ -111,10 +111,7 @@ if (player) {
         sceneCtx.fillRect(0, 0, w, h);
 
         if (cover) {
-          const ratio = cover.width / cover.height;
-          const drawWidth = Math.max(w, h * ratio);
-          const drawHeight = drawWidth / ratio;
-          sceneCtx.drawImage(cover, (w - drawWidth) / 2, (h - drawHeight) / 2, drawWidth, drawHeight);
+          sceneCtx.drawImage(cover, 0, 0, w, h);
         }
 
         blurCtx.setTransform(1, 0, 0, 1, 0, 0);
@@ -226,14 +223,12 @@ if (player) {
       };
 
       player.prepend(canvas);
-      player.classList.add('zr-glass-active');
       new ResizeObserver(resize).observe(player);
       setInterval(syncCover, 1000);
       resize();
       frame();
     } catch (error) {
       canvas.remove();
-      player.classList.remove('zr-glass-active');
       console.warn('Liquid glass WebGL disabled:', error);
     }
   }
