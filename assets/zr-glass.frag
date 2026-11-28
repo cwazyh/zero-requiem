@@ -913,5 +913,5 @@ void main() {
   float depthPx = max(-merged, 0.0) * u_resolution1x.y;
   float rim = 1.0 - smoothstep(0.0, u_refThickness, depthPx);
   float coverage = smoothstep(0.0, 1.0, -merged * u_resolution.y);
-  fragColor = vec4(outColor.rgb, (0.06 + 0.94 * rim) * coverage);
+  fragColor = vec4(outColor.rgb, (0.24 + 0.76 * rim) * coverage);
 }
