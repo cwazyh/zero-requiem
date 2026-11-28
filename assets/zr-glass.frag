@@ -11,6 +11,8 @@ const float N_B = 1.0 + 0.02;
 in vec2 v_uv;
 uniform sampler2D u_blurredBg;
 uniform sampler2D u_bg;
+uniform vec2 u_bgScale;
+uniform vec2 u_bgOffset;
 uniform vec2 u_resolution;
 uniform float u_dpr;
 uniform vec2 u_mouse;
@@ -379,6 +381,10 @@ vec3 vec2ToRgb(vec2 v) {
   return hsv2rgb(hsv);
 }
 
+vec2 backdropUV(vec2 uv) {
+  return uv * u_bgScale + u_bgOffset;
+}
+
 vec4 getTextureDispersion(
   sampler2D tex1,
   sampler2D tex2,
@@ -387,14 +393,16 @@ vec4 getTextureDispersion(
   float factor
 ) {
   vec4 pixel = vec4(1.0);
+  vec2 base = backdropUV(v_uv);
+  vec2 displacement = offset * u_bgScale;
 
-  float bgR = texture(tex1, v_uv + offset * (1.0 - (N_R - 1.0) * factor)).r;
-  float bgG = texture(tex1, v_uv + offset * (1.0 - (N_G - 1.0) * factor)).g;
-  float bgB = texture(tex1, v_uv + offset * (1.0 - (N_B - 1.0) * factor)).b;
+  float bgR = texture(tex1, base + displacement * (1.0 - (N_R - 1.0) * factor)).r;
+  float bgG = texture(tex1, base + displacement * (1.0 - (N_G - 1.0) * factor)).g;
+  float bgB = texture(tex1, base + displacement * (1.0 - (N_B - 1.0) * factor)).b;
 
-  float blurR = texture(tex2, v_uv + offset * (1.0 - (N_R - 1.0) * factor)).r;
-  float blurG = texture(tex2, v_uv + offset * (1.0 - (N_G - 1.0) * factor)).g;
-  float blurB = texture(tex2, v_uv + offset * (1.0 - (N_B - 1.0) * factor)).b;
+  float blurR = texture(tex2, base + displacement * (1.0 - (N_R - 1.0) * factor)).r;
+  float blurG = texture(tex2, base + displacement * (1.0 - (N_G - 1.0) * factor)).g;
+  float blurB = texture(tex2, base + displacement * (1.0 - (N_B - 1.0) * factor)).b;
 
   pixel.r = mix(bgR, blurR, mixRate);
   pixel.g = mix(bgG, blurG, mixRate);
@@ -800,7 +808,7 @@ void main() {
       }
 
       if (edgeFactor <= 0.0) {
-        outColor = texture(u_blurredBg, v_uv);
+        outColor = texture(u_blurredBg, backdropUV(v_uv));
         outColor = mix(outColor, vec4(u_tint.r, u_tint.g, u_tint.b, 1.0), u_tint.a * 0.8);
       } else {
         // height of glass edge:
@@ -811,7 +819,7 @@ void main() {
         // u_refThickness - pow(u_refThickness * u_refThickness - nmerged * nmerged, 0.5);
         // u_refThickness - pow(u_refThickness * u_refThickness - nmerged * nmerged, 0.5);
         // calculate parameters
-        vec2 normal = getNormal(p1, p2, gl_FragCoord.xy);
+        vec2 normal = normalize(getNormal(p1, p2, gl_FragCoord.xy) + vec2(1e-6));
         vec4 blurredPixel = getTextureDispersion(
           u_bg,
           u_blurredBg,
@@ -853,7 +861,7 @@ void main() {
         outColor = mix(
           outColor,
           vec4(LCH_TO_SRGB(fresnelTintLCH), 1.0),
-          fresnelFactor * u_refFresnelFactor * 0.7 * length(normal)
+          clamp(fresnelFactor * u_refFresnelFactor * 0.7, 0.0, 1.0)
         );
 
         // add glare
@@ -891,7 +899,7 @@ void main() {
         glareTintLCH.y += 30.0 * glareAngleFactor * glareGeoFactor;
         glareTintLCH.x = clamp(glareTintLCH.x, 0.0, 120.0);
 
-        float glareWeight = glareAngleFactor * glareGeoFactor * length(normal);
+        float glareWeight = clamp(glareAngleFactor * glareGeoFactor, 0.0, 1.0) * 0.35;
         outColor = mix(
           outColor,
           vec4(LCH_TO_SRGB(glareTintLCH), 1.0),
@@ -906,7 +914,7 @@ void main() {
     outColor.rgb *= 1.0 - darkEdgeOpacity;
 
     // Share the silhouette coverage with the bright rim, including its antialiasing fringe.
-    outColor = mix(outColor, texture(u_bg, v_uv), smoothstep(-0.001, 0.001, merged));
+    outColor = mix(outColor, texture(u_bg, backdropUV(v_uv)), smoothstep(-0.001, 0.001, merged));
 
   }
 
