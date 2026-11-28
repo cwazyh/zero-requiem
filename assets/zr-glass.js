@@ -111,9 +111,9 @@ if (player) {
         sceneCtx.fillRect(0, 0, w, h);
 
         const bands = [
-          [0.12, 0.16, 'rgba(150, 166, 172, 0.22)'],
-          [0.42, 0.12, 'rgba(198, 206, 208, 0.16)'],
-          [0.72, 0.15, 'rgba(120, 136, 142, 0.2)']
+          [0.12, 0.16, 'rgba(150, 166, 172, 0.34)'],
+          [0.42, 0.12, 'rgba(198, 206, 208, 0.28)'],
+          [0.72, 0.15, 'rgba(120, 136, 142, 0.3)']
         ];
         for (const [x, width, color] of bands) {
           const gradient = sceneCtx.createLinearGradient((x - width) * w, 0, (x + width) * w, 0);
