@@ -370,6 +370,7 @@ button.brand:hover span { color: #fff; }
 .track-copy span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .zr-glass-canvas {
+  --art-progress-stop: calc(var(--mp-progress-scale) * 100%);
   position: absolute;
   inset: 0;
   width: 100%;
@@ -377,8 +378,11 @@ button.brand:hover span { color: #fff; }
   z-index: 1;
   pointer-events: none;
   border-radius: var(--ag-radius, 32px);
+  opacity: 0;
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(var(--art-progress-stop) - 14px), transparent var(--art-progress-stop));
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(var(--art-progress-stop) - 14px), transparent var(--art-progress-stop));
 }
-.zr-glass-active > .ag-refract { display: none; }
+.music-player.art-ready .zr-glass-canvas { opacity: 1; }
 .music-player {
   --ag-radius: 32px;
   --ag-tint: rgba(12, 14, 16, 0.18);
