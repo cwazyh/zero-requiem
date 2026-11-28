@@ -369,6 +369,22 @@ button.brand:hover span { color: #fff; }
 .track-copy strong { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .track-copy span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+.mp-ambient {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 0;
+  height: 190px;
+  z-index: 59;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 420px 110px at 22% 100%, rgba(108, 126, 132, 0.5), transparent 72%),
+    radial-gradient(ellipse 380px 90px at 68% 100%, rgba(160, 168, 172, 0.32), transparent 74%);
+  filter: blur(34px);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .mp-ambient { display: none; }
+}
 .music-player {
   --ag-radius: 32px;
   --ag-tint: rgba(12, 14, 16, 0.18);
