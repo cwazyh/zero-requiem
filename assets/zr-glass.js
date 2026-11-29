@@ -93,6 +93,8 @@ if (player) {
       };
 
       let dirty = true;
+      let activeVideos = [];
+      let videoQueued = false;
 
       const upload = () => {
         dirty = true;
@@ -119,6 +121,7 @@ if (player) {
           bottom: rect.bottom + PAD
         };
 
+        activeVideos = [];
         sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
         sceneCtx.globalAlpha = 1;
         sceneCtx.fillStyle = getComputedStyle(document.body).backgroundColor || '#141616';
@@ -145,7 +148,7 @@ if (player) {
           if (element instanceof HTMLImageElement && element.complete && element.naturalWidth) {
             sceneCtx.drawImage(element, x, y, r.width, r.height);
           } else if (element instanceof HTMLVideoElement && element.readyState >= 2) {
-            sceneCtx.drawImage(element, x, y, r.width, r.height);
+            activeVideos.push({ element, x, y, width: r.width, height: r.height });
           } else if (element.childNodes.length === 1 && element.firstChild.nodeType === Node.TEXT_NODE) {
             const text = element.firstChild.textContent.trim();
             if (text) {
@@ -162,11 +165,25 @@ if (player) {
           }
         }
 
+        refreshBlur();
+      };
+
+      const refreshBlur = () => {
         blurCtx.setTransform(1, 0, 0, 1, 0, 0);
-        blurCtx.clearRect(0, 0, w, h);
-        blurCtx.filter = `blur(${Math.max(2, h * 0.02)}px)`;
+        blurCtx.clearRect(0, 0, scene.width, scene.height);
+        blurCtx.filter = `blur(${Math.max(2, scene.height * 0.02)}px)`;
         blurCtx.drawImage(scene, 0, 0);
         upload();
+      };
+
+      const paintVideos = () => {
+        if (!activeVideos.length) return;
+        for (const video of activeVideos) {
+          if (video.element.readyState >= 2) {
+            sceneCtx.drawImage(video.element, video.x, video.y, video.width, video.height);
+          }
+        }
+        refreshBlur();
       };
 
       const syncCover = () => {
@@ -278,14 +295,26 @@ if (player) {
           if (video.__zrWatched || player.contains(video)) continue;
           video.__zrWatched = true;
           const onFrame = () => {
-            schedulePaint();
+            if (videoQueued) return;
+            videoQueued = true;
+            requestAnimationFrame(() => {
+              videoQueued = false;
+              paintVideos();
+            });
             if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onFrame);
           };
           if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onFrame);
         }
       };
 
-      const mutations = new MutationObserver(schedulePaint);
+      const mutations = new MutationObserver((records) => {
+        for (const record of records) {
+          const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+          if (target && player.contains(target)) continue;
+          schedulePaint();
+          break;
+        }
+      });
       mutations.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
       window.addEventListener('scroll', schedulePaint, { passive: true });
       setInterval(watchVideos, 1000);
