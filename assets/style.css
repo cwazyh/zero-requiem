@@ -412,9 +412,9 @@ button.brand:hover span { color: #fff; }
 #music-player.ag-glass {
   /* Isolation would make the glass backdrop sample an empty layer. */
   isolation: auto;
-  --ag-tint: rgba(12, 14, 16, 0.18);
   --ag-radius: 32px;
 }
+#music-player.ag-glass > .ag-refract { background-color: transparent; }
 .mp-art-stage {
   position: absolute;
   left: 0;
