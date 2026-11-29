@@ -808,7 +808,7 @@ void main() {
       }
 
       if (edgeFactor <= 0.0) {
-        outColor = texture(u_blurredBg, backdropUV(v_uv));
+        outColor = texture(u_bg, backdropUV(v_uv));
         outColor = mix(outColor, vec4(u_tint.r, u_tint.g, u_tint.b, 1.0), u_tint.a * 0.8);
       } else {
         // height of glass edge:
