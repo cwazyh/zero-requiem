@@ -263,6 +263,34 @@ if (player) {
         targetY = centerY;
       });
 
+      let paintQueued = false;
+      const schedulePaint = () => {
+        if (paintQueued) return;
+        paintQueued = true;
+        requestAnimationFrame(() => {
+          paintQueued = false;
+          paintScene();
+        });
+      };
+
+      const watchVideos = () => {
+        for (const video of document.querySelectorAll('video')) {
+          if (video.__zrWatched || player.contains(video)) continue;
+          video.__zrWatched = true;
+          const onFrame = () => {
+            schedulePaint();
+            if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onFrame);
+          };
+          if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(onFrame);
+        }
+      };
+
+      const mutations = new MutationObserver(schedulePaint);
+      mutations.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+      window.addEventListener('scroll', schedulePaint, { passive: true });
+      setInterval(watchVideos, 1000);
+      watchVideos();
+
       const frame = () => {
         const moving = Math.abs(targetX - springX) > 0.05 || Math.abs(targetY - springY) > 0.05;
         if (moving) springX += (targetX - springX) * 0.11;
@@ -274,7 +302,6 @@ if (player) {
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
           dirty = false;
         }
-        paintScene();
         requestAnimationFrame(frame);
       };
 
