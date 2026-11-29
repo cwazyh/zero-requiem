@@ -147,6 +147,9 @@ if (player) {
 
           if (element instanceof HTMLImageElement && element.complete && element.naturalWidth) {
             sceneCtx.drawImage(element, x, y, r.width, r.height);
+            if (/\.gif(\?|$)/i.test(element.currentSrc || element.src)) {
+              activeVideos.push({ element, x, y, width: r.width, height: r.height });
+            }
           } else if (element instanceof HTMLVideoElement && element.readyState >= 2) {
             activeVideos.push({ element, x, y, width: r.width, height: r.height });
           } else if (element.childNodes.length === 1 && element.firstChild.nodeType === Node.TEXT_NODE) {
@@ -178,9 +181,10 @@ if (player) {
 
       const paintVideos = () => {
         if (!activeVideos.length) return;
-        for (const video of activeVideos) {
-          if (video.element.readyState >= 2) {
-            sceneCtx.drawImage(video.element, video.x, video.y, video.width, video.height);
+        for (const media of activeVideos) {
+          const element = media.element;
+          if (element instanceof HTMLVideoElement ? element.readyState >= 2 : element.complete && element.naturalWidth) {
+            sceneCtx.drawImage(element, media.x, media.y, media.width, media.height);
           }
         }
         refreshBlur();
@@ -321,6 +325,7 @@ if (player) {
       watchVideos();
 
       const frame = () => {
+        paintVideos();
         const moving = Math.abs(targetX - springX) > 0.05 || Math.abs(targetY - springY) > 0.05;
         if (moving) springX += (targetX - springX) * 0.11;
         if (moving) springY += (targetY - springY) * 0.11;
