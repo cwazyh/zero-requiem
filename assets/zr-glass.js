@@ -131,27 +131,19 @@ if (player) {
           bottom: rect.bottom + PAD
         };
         sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
-        sceneCtx.clearRect(0, 0, w, h);
-        sceneCtx.fillStyle = '#141616';
-        sceneCtx.fillRect(0, 0, w, h);
         try {
           if (typeof window.html2canvas === 'function') {
-            player.style.visibility = 'hidden';
-            let shot;
-            try {
-              shot = await window.html2canvas(document.body, {
-                y: window.scrollY,
-                width: window.innerWidth,
-                height: window.innerHeight,
-                windowWidth: window.innerWidth,
-                windowHeight: window.innerHeight,
-                backgroundColor: '#141616',
-                logging: false,
-                scale: 1
-              });
-            } finally {
-              player.style.visibility = '';
-            }
+            const shot = await window.html2canvas(document.body, {
+              y: window.scrollY,
+              width: window.innerWidth,
+              height: window.innerHeight,
+              windowWidth: window.innerWidth,
+              windowHeight: window.innerHeight,
+              backgroundColor: '#141616',
+              logging: false,
+              scale: 1,
+              ignoreElements: (element) => element !== document.body && player.contains(element)
+            });
             const region = shot.getContext('2d').getImageData(
               Math.round(captureRect.left), Math.round(captureRect.top), scene.width, scene.height
             );
@@ -166,6 +158,8 @@ if (player) {
           }
         } catch (error) {
           console.warn('Backdrop capture failed:', error);
+          sceneCtx.fillStyle = '#141616';
+          sceneCtx.fillRect(0, 0, w, h);
         }
         drawVideos(rect, 1);
         blurCtx.setTransform(1, 0, 0, 1, 0, 0);
