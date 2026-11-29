@@ -95,6 +95,34 @@ if (player) {
       let dirty = true;
       let activeVideos = [];
       let videoQueued = false;
+      const gifPlayers = new Map();
+
+      const prepareGif = async (element) => {
+        if (gifPlayers.has(element) || typeof ImageDecoder !== 'function') return;
+        gifPlayers.set(element, null);
+        try {
+          const data = await fetch(element.currentSrc || element.src).then((response) => response.arrayBuffer());
+          const decoder = new ImageDecoder({ data, type: 'image/gif' });
+          await decoder.tracks.ready;
+          const count = decoder.tracks.selectedTrack.frameCount || 1;
+          const frames = [];
+          let duration = 0;
+          for (let index = 0; index < count; index += 1) {
+            const { image } = await decoder.decode({ frameIndex: index });
+            const frameDuration = (image.duration || 100000) / 1000;
+            const bitmap = await createImageBitmap(image);
+            image.close();
+            frames.push({ bitmap, duration: frameDuration });
+            duration += frameDuration;
+          }
+          decoder.close();
+          if (!frames.length) return;
+          gifPlayers.set(element, { frames, duration, start: 0 });
+        } catch (error) {
+          console.warn('Animated backdrop decode failed:', error);
+          gifPlayers.delete(element);
+        }
+      };
 
       const upload = () => {
         dirty = true;
@@ -192,10 +220,12 @@ if (player) {
           const isGif = element instanceof HTMLImageElement && /\.gif(\?|$)/i.test(element.currentSrc || element.src);
           const isVideo = element instanceof HTMLVideoElement;
           if (!isGif && !isVideo) continue;
+          if (isGif) prepareGif(element);
+          const decoded = gifPlayers.has(element);
           const r = element.getBoundingClientRect();
           if (r.bottom <= cap.top || r.top >= cap.bottom || r.right <= cap.left || r.left >= cap.right) continue;
           const style = getComputedStyle(element);
-          if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
+          if (!decoded && (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0')) continue;
           activeVideos.push({
             element,
             x: r.left - cap.left,
@@ -217,7 +247,17 @@ if (player) {
           media.y = r.top - playerRect.top + PAD;
           media.width = r.width;
           media.height = r.height;
-          if (element instanceof HTMLVideoElement ? element.readyState >= 2 : element.complete && element.naturalWidth) {
+          const gif = gifPlayers.get(element);
+          if (gif) {
+            let elapsed = (performance.now() - gif.start) % gif.duration;
+            let index = 0;
+            while (index < gif.frames.length - 1 && elapsed >= gif.frames[index].duration) {
+              elapsed -= gif.frames[index].duration;
+              index += 1;
+            }
+            const bitmap = gif.frames[index].bitmap;
+            sceneCtx.drawImage(bitmap, media.x, media.y, media.width, media.height);
+          } else if (element instanceof HTMLVideoElement ? element.readyState >= 2 : element.complete && element.naturalWidth) {
             sceneCtx.drawImage(element, media.x, media.y, media.width, media.height);
           }
         }
