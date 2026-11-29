@@ -96,6 +96,8 @@ if (player) {
       let activeVideos = [];
       let videoQueued = false;
 
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+
       const upload = () => {
         dirty = true;
         gl.activeTexture(gl.TEXTURE0);
