@@ -295,6 +295,12 @@ if (player) {
       };
 
       const watchVideos = () => {
+        for (const image of document.querySelectorAll('img')) {
+          if (image.__zrWatched || player.contains(image)) continue;
+          image.__zrWatched = true;
+          image.addEventListener('load', schedulePaint);
+          if (image.complete) schedulePaint();
+        }
         for (const video of document.querySelectorAll('video')) {
           if (video.__zrWatched || player.contains(video)) continue;
           video.__zrWatched = true;
@@ -321,6 +327,8 @@ if (player) {
       });
       mutations.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
       window.addEventListener('scroll', schedulePaint, { passive: true });
+      document.addEventListener('transitionend', schedulePaint, true);
+      document.addEventListener('animationend', schedulePaint, true);
       setInterval(watchVideos, 1000);
       watchVideos();
 
@@ -342,7 +350,7 @@ if (player) {
       player.prepend(canvas);
       player.classList.add('zr-glass-active');
       new ResizeObserver(resize).observe(player);
-      setInterval(syncCover, 1000);
+      setInterval(() => { syncCover(); schedulePaint(); }, 1000);
       resize();
       frame();
     } catch (error) {
