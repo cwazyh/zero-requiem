@@ -179,10 +179,44 @@ if (player) {
         upload();
       };
 
+      const findMedia = () => {
+        const rect = player.getBoundingClientRect();
+        const cap = {
+          left: rect.left - PAD,
+          top: rect.top - PAD,
+          right: rect.right + PAD,
+          bottom: rect.bottom + PAD
+        };
+        for (const element of document.querySelectorAll('img, video')) {
+          if (player.contains(element)) continue;
+          const isGif = element instanceof HTMLImageElement && /\.gif(\?|$)/i.test(element.currentSrc || element.src);
+          const isVideo = element instanceof HTMLVideoElement;
+          if (!isGif && !isVideo) continue;
+          const r = element.getBoundingClientRect();
+          if (r.bottom <= cap.top || r.top >= cap.bottom || r.right <= cap.left || r.left >= cap.right) continue;
+          const style = getComputedStyle(element);
+          if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
+          activeVideos.push({
+            element,
+            x: r.left - cap.left,
+            y: r.top - cap.top,
+            width: r.width,
+            height: r.height
+          });
+        }
+      };
+
       const paintVideos = () => {
+        if (!activeVideos.length) findMedia();
         if (!activeVideos.length) return;
+        const playerRect = player.getBoundingClientRect();
         for (const media of activeVideos) {
           const element = media.element;
+          const r = element.getBoundingClientRect();
+          media.x = r.left - playerRect.left + PAD;
+          media.y = r.top - playerRect.top + PAD;
+          media.width = r.width;
+          media.height = r.height;
           if (element instanceof HTMLVideoElement ? element.readyState >= 2 : element.complete && element.naturalWidth) {
             sceneCtx.drawImage(element, media.x, media.y, media.width, media.height);
           }
