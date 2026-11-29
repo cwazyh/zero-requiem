@@ -78,7 +78,7 @@ if (player) {
 
       const settings = {
         thickness: 30,
-        distance: 0.045,
+        distance: 0.12,
         factor: 1.5,
         dispersion: 1.5,
         fresnelRange: 20,
@@ -95,8 +95,6 @@ if (player) {
       let dirty = true;
       let activeVideos = [];
       let videoQueued = false;
-
-      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
 
       const upload = () => {
         dirty = true;
@@ -173,7 +171,7 @@ if (player) {
       const refreshBlur = () => {
         blurCtx.setTransform(1, 0, 0, 1, 0, 0);
         blurCtx.clearRect(0, 0, scene.width, scene.height);
-        blurCtx.filter = `blur(${Math.max(2, scene.height * 0.02)}px)`;
+        blurCtx.filter = `blur(${Math.max(1, scene.height * 0.008)}px)`;
         blurCtx.drawImage(scene, 0, 0);
         upload();
       };
