@@ -107,76 +107,66 @@ if (player) {
       const PAD = 56;
       let captureRect = { left: 0, top: 0, right: 0, bottom: 0 };
 
-      const drawVideos = (rect, scale) => {
-        let changed = false;
-        for (const video of document.querySelectorAll('video')) {
-          if (video.readyState < 2 || player.contains(video)) continue;
-          const r = video.getBoundingClientRect();
-          if (r.bottom < captureRect.top || r.top > captureRect.bottom || r.right < captureRect.left || r.left > captureRect.right) continue;
-          sceneCtx.save();
-          sceneCtx.setTransform(scale, 0, 0, scale, 0, 0);
-          sceneCtx.drawImage(video, r.left - captureRect.left, r.top - captureRect.top, r.width, r.height);
-          sceneCtx.restore();
-          changed = true;
-        }
-        return changed;
-      };
-
-      let capturing = false;
-      const paintScene = async () => {
-        if (capturing) return;
-        capturing = true;
+      const paintScene = () => {
         const w = scene.width;
         const h = scene.height;
         const rect = player.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
         captureRect = {
           left: rect.left - PAD,
           top: rect.top - PAD,
           right: rect.right + PAD,
           bottom: rect.bottom + PAD
         };
+
         sceneCtx.setTransform(1, 0, 0, 1, 0, 0);
-        try {
-          if (typeof window.html2canvas === 'function') {
-            const shot = await window.html2canvas(document.body, {
-              y: window.scrollY,
-              width: window.innerWidth,
-              height: window.innerHeight,
-              windowWidth: window.innerWidth,
-              windowHeight: window.innerHeight,
-              backgroundColor: '#141616',
-              logging: false,
-              scale: 1,
-              ignoreElements: (element) =>
-                element !== document.body && !!element.closest?.('[data-zr-glass-player]'),
-              onclone: (document) => {
-                document.querySelectorAll('[data-zr-glass-player] canvas').forEach((node) => node.remove());
-              }
-            });
-            const region = shot.getContext('2d').getImageData(
-              Math.round(captureRect.left), Math.round(captureRect.top), scene.width, scene.height
-            );
-            sceneCtx.putImageData(region, 0, 0);
-          } else {
-            for (const image of document.querySelectorAll('img')) {
-              if (player.contains(image) || !image.complete || !image.naturalWidth) continue;
-              const r = image.getBoundingClientRect();
-              if (r.bottom < captureRect.top || r.top > captureRect.bottom || r.right < captureRect.left || r.left > captureRect.right) continue;
-              sceneCtx.drawImage(image, r.left - captureRect.left, r.top - captureRect.top, r.width, r.height);
+        sceneCtx.globalAlpha = 1;
+        sceneCtx.fillStyle = getComputedStyle(document.body).backgroundColor || '#141616';
+        sceneCtx.fillRect(0, 0, w, h);
+
+        for (const element of document.querySelectorAll('body *')) {
+          if (element.closest?.('[data-zr-glass-player]')) continue;
+          const r = element.getBoundingClientRect();
+          if (r.width < 1 || r.height < 1) continue;
+          if (r.bottom <= captureRect.top || r.top >= captureRect.bottom ||
+              r.right <= captureRect.left || r.left >= captureRect.right) continue;
+
+          const x = r.left - captureRect.left;
+          const y = r.top - captureRect.top;
+          const style = getComputedStyle(element);
+          if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') continue;
+
+          const background = style.backgroundColor;
+          if (background && background !== 'rgba(0, 0, 0, 0)' && background !== 'transparent') {
+            sceneCtx.fillStyle = background;
+            sceneCtx.fillRect(x, y, r.width, r.height);
+          }
+
+          if (element instanceof HTMLImageElement && element.complete && element.naturalWidth) {
+            sceneCtx.drawImage(element, x, y, r.width, r.height);
+          } else if (element instanceof HTMLVideoElement && element.readyState >= 2) {
+            sceneCtx.drawImage(element, x, y, r.width, r.height);
+          } else if (element.childNodes.length === 1 && element.firstChild.nodeType === Node.TEXT_NODE) {
+            const text = element.firstChild.textContent.trim();
+            if (text) {
+              sceneCtx.save();
+              sceneCtx.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+              sceneCtx.fillStyle = style.color;
+              sceneCtx.textBaseline = 'top';
+              sceneCtx.beginPath();
+              sceneCtx.rect(x, y, r.width, r.height);
+              sceneCtx.clip();
+              sceneCtx.fillText(text, x, y + (parseFloat(style.fontSize) || 16) * 0.15);
+              sceneCtx.restore();
             }
           }
-        } catch (error) {
-          console.warn('Backdrop capture failed:', error);
-          sceneCtx.fillStyle = '#141616';
-          sceneCtx.fillRect(0, 0, w, h);
         }
-        drawVideos(rect, 1);
+
         blurCtx.setTransform(1, 0, 0, 1, 0, 0);
         blurCtx.clearRect(0, 0, w, h);
         blurCtx.filter = `blur(${Math.max(2, h * 0.02)}px)`;
         blurCtx.drawImage(scene, 0, 0);
         upload();
-        capturing = false;
       };
 
       const syncCover = () => {
@@ -284,21 +274,13 @@ if (player) {
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
           dirty = false;
         }
-        if (drawVideos(player.getBoundingClientRect(), 1)) {
-          blurCtx.setTransform(1, 0, 0, 1, 0, 0);
-          blurCtx.clearRect(0, 0, scene.width, scene.height);
-          blurCtx.filter = `blur(${Math.max(2, scene.height * 0.02)}px)`;
-          blurCtx.drawImage(scene, 0, 0);
-          upload();
-        }
+        paintScene();
         requestAnimationFrame(frame);
       };
 
       player.prepend(canvas);
       player.classList.add('zr-glass-active');
       new ResizeObserver(resize).observe(player);
-      window.addEventListener('scroll', paintScene, { passive: true });
-      setInterval(paintScene, 300);
       setInterval(syncCover, 1000);
       resize();
       frame();
