@@ -382,7 +382,7 @@ vec3 vec2ToRgb(vec2 v) {
 }
 
 vec2 backdropUV(vec2 uv) {
-  return uv * u_bgScale + u_bgOffset;
+  return vec2(uv.x, 1.0 - uv.y) * u_bgScale + u_bgOffset;
 }
 
 vec4 getTextureDispersion(
