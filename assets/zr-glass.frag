@@ -914,7 +914,7 @@ void main() {
     outColor.rgb *= 1.0 - darkEdgeOpacity;
 
     // Share the silhouette coverage with the bright rim, including its antialiasing fringe.
-    outColor = mix(outColor, texture(u_bg, backdropUV(v_uv)), smoothstep(-0.001, 0.001, merged));
+    outColor = mix(outColor, texture(u_bg, backdropUV(v_uv)), smoothstep(-0.004, 0.004, merged));
 
   }
 
