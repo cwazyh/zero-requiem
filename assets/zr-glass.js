@@ -6,6 +6,8 @@ if (player) {
     fetch('assets/zr-glass.frag').then((response) => response.text())
   ]);
 
+  player.setAttribute('data-zr-glass-player', '');
+
   const canvas = document.createElement('canvas');
   canvas.className = 'zr-glass-canvas';
   canvas.setAttribute('aria-hidden', 'true');
@@ -90,7 +92,10 @@ if (player) {
         angle: 0
       };
 
+      let dirty = true;
+
       const upload = () => {
+        dirty = true;
         gl.activeTexture(gl.TEXTURE0);
         gl.bindTexture(gl.TEXTURE_2D, bgTexture);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, scene);
@@ -142,7 +147,11 @@ if (player) {
               backgroundColor: '#141616',
               logging: false,
               scale: 1,
-              ignoreElements: (element) => element !== document.body && player.contains(element)
+              ignoreElements: (element) =>
+                element !== document.body && !!element.closest?.('[data-zr-glass-player]'),
+              onclone: (document) => {
+                document.querySelectorAll('[data-zr-glass-player] canvas').forEach((node) => node.remove());
+              }
             });
             const region = shot.getContext('2d').getImageData(
               Math.round(captureRect.left), Math.round(captureRect.top), scene.width, scene.height
@@ -213,6 +222,7 @@ if (player) {
         springX = centerX;
         springY = centerY;
         gl.viewport(0, 0, canvas.width, canvas.height);
+        dirty = true;
 
         gl.uniform2f(u.u_resolution, canvas.width, canvas.height);
         gl.uniform1f(u.u_dpr, dpr);
@@ -264,12 +274,16 @@ if (player) {
       });
 
       const frame = () => {
-        springX += (targetX - springX) * 0.11;
-        springY += (targetY - springY) * 0.11;
-        gl.uniform2f(u.u_mouseSpring, springX, springY);
-        gl.clearColor(0, 0, 0, 0);
-        gl.clear(gl.COLOR_BUFFER_BIT);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        const moving = Math.abs(targetX - springX) > 0.05 || Math.abs(targetY - springY) > 0.05;
+        if (moving) springX += (targetX - springX) * 0.11;
+        if (moving) springY += (targetY - springY) * 0.11;
+        if (dirty || moving) {
+          gl.uniform2f(u.u_mouseSpring, springX, springY);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          dirty = false;
+        }
         if (drawVideos(player.getBoundingClientRect(), 1)) {
           blurCtx.setTransform(1, 0, 0, 1, 0, 0);
           blurCtx.clearRect(0, 0, scene.width, scene.height);
